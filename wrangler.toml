@@ -3,9 +3,9 @@ main = "worker.js"
 compatibility_date = "2025-01-01"
 
 [vars]
-PLAID_ENV = "sandbox"            # change to "production" once Plaid approves your account
-PLAID_COUNTRIES = "US"           # e.g. "US,CA" or "GB,IE"
-ALLOWED_ORIGIN = "https://YOUR-USER.github.io"
+PLAID_ENV = "sandbox"            # switch to production only after Plaid approves the account
+PLAID_COUNTRIES = "AU"           # Australian institutions; verify your bank is supported by the chosen aggregator
+ALLOWED_ORIGIN = "https://ttamlarson.github.io"
 CLAUDE_MODEL = "claude-sonnet-5-5"
 
 [[kv_namespaces]]

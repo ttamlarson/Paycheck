@@ -45,7 +45,7 @@ export default{async fetch(req,env){
     }
     if(u.pathname==='/transactions'&&req.method==='GET'){
       const userId=await env.STORE.get('basiq_user_id');if(!userId)return J({error:'Connect Bankwest first.'},409,cors);
-      const token=await basiqToken(env),out=[];let next='/users/'+encodeURIComponent(userId)+'/transactions?limit=500',pages=0;
+      const token=await basiqToken(env),out=[],since=/^\\d{4}-\\d{2}-\\d{2}$/.test(u.searchParams.get('since')||'')?u.searchParams.get('since'):'1970-01-01';let next='/users/'+encodeURIComponent(userId)+'/transactions?limit=500',pages=0;
       while(next&&pages<20){
         const d=await basiq(env,next,token);pages++;
         for(const t of d.data||[]){
@@ -54,7 +54,7 @@ export default{async fetch(req,env){
           const date=String(t.transactionDate||t.postDate||'').slice(0,10);
           if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
           const direction=String(t.direction||'').toLowerCase();
-          out.push({id:t.id,date,amt:amount,type:direction==='credit'?'in':'out',name:t.description||'Bank transaction',account:t.account});
+          if(date>=since)out.push({id:t.id,date,amt:amount,type:direction==='credit'?'in':'out',name:t.description||'Bank transaction',account:t.account});
         }
         const link=d.links&&d.links.next;
         if(!link){next=null;break}
@@ -62,7 +62,8 @@ export default{async fetch(req,env){
         if(url.origin!==BASIQ)throw new Error('Unexpected Basiq pagination URL.');
         next=url.pathname+url.search;
       }
-      return J({transactions:out,pages},200,cors);
+      if(next)throw new Error('Bank transaction history exceeds the current sync limit. Contact support to increase the page limit.');
+      return J({transactions:out,pages,since},200,cors);
     }
     if(u.pathname==='/chat'&&req.method==='POST'){
       const{question,summary}=await req.json();

@@ -45,8 +45,8 @@ export default{async fetch(req,env){
     }
     if(u.pathname==='/transactions'&&req.method==='GET'){
       const userId=await env.STORE.get('basiq_user_id');if(!userId)return J({error:'Connect Bankwest first.'},409,cors);
-      const token=await basiqToken(env),out=[],since=/^\\d{4}-\\d{2}-\\d{2}$/.test(u.searchParams.get('since')||'')?u.searchParams.get('since'):'1970-01-01';let next='/users/'+encodeURIComponent(userId)+'/transactions?limit=500',pages=0;
-      while(next&&pages<20){
+      const token=await basiqToken(env),out=[],since=/^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get('since')||'')?u.searchParams.get('since'):'1970-01-01';let next='/users/'+encodeURIComponent(userId)+'/transactions?limit=500',pages=0;
+      while(next&&pages<100){
         const d=await basiq(env,next,token);pages++;
         for(const t of d.data||[]){
           if(t.status&&t.status!=='posted')continue;

@@ -3,11 +3,14 @@ main = "worker.js"
 compatibility_date = "2025-01-01"
 
 [vars]
-PLAID_ENV = "sandbox"            # switch to production only after Plaid approves the account
-PLAID_COUNTRIES = "AU"           # Australian institutions; verify your bank is supported by the chosen aggregator
 ALLOWED_ORIGIN = "https://ttamlarson.github.io"
 CLAUDE_MODEL = "claude-sonnet-5-5"
 
 [[kv_namespaces]]
 binding = "STORE"
 id = "e55a43180e2c4f04a2ffd806c2c2d9d1"
+
+# Add BASIQ_API_KEY, APP_TOKEN and ANTHROPIC_API_KEY with:
+# npx wrangler secret put BASIQ_API_KEY
+# npx wrangler secret put APP_TOKEN
+# npx wrangler secret put ANTHROPIC_API_KEY

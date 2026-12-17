@@ -82,4 +82,4 @@ export default{async fetch(req,env){
       const d=await r.json();if(!r.ok)throw new Error(d.error&&d.error.message||'AI error');
       return J({answer:d.content.filter(c=>c.type==='text').map(c=>c.text).join('\n')},200,cors)}
     return J({error:'not found'},404,cors);
-  }catch(e){return J({error:String(e.message||e)},500,cors)}}};
+  }catch(e){const message=String(e.message||e);const status=message.includes('Add the BASIQ_API_KEY Worker secret.')?503:500;return J({error:message},status,cors)}}};

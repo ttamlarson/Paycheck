@@ -9,7 +9,7 @@ const k=new URLSearchParams(location.search).get('key'),H={'content-type':'appli
 b.onclick=async()=>{const t=await(await fetch('/link-token',{method:'POST',headers:H})).json();
 Plaid.create({token:t.link_token,onSuccess:async pt=>{const r=await fetch('/exchange',{method:'POST',headers:H,body:JSON.stringify({public_token:pt})});
 m.textContent=r.ok?'Linked. You can close this page.':'Failed: '+await r.text()}}).open()}
-<\\/script>`;
+<\/script>`;
 export default{async fetch(req,env){
   const u=new URL(req.url),cors={'access-control-allow-origin':env.ALLOWED_ORIGIN||'https://ttamlarson.github.io','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});

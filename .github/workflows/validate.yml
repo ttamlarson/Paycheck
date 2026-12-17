@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Check Worker module syntax
         run: node --input-type=module --check < worker.js
+      - name: Test finance API authentication guards
+        run: node --test worker.test.mjs
       - name: Check service worker syntax
         run: node --check sw.js
       - name: Check embedded browser JavaScript syntax

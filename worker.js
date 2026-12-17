@@ -27,7 +27,7 @@ export default{async fetch(req,env){
       const items=JSON.parse(await env.STORE.get('items')||'[]');items.push(d.access_token);await env.STORE.put('items',JSON.stringify([...new Set(items)]));
       return J({ok:true},200,cors)}
     if(u.pathname==='/transactions'&&req.method==='GET'){
-      const since=/^\\d{4}-\\d{2}-\\d{2}$/.test(u.searchParams.get('since')||'')?u.searchParams.get('since'):new Date(Date.now()-60*864e5).toISOString().slice(0,10);
+      const since=/^\d{4}-\d{2}-\d{2}$/.test(u.searchParams.get('since')||'')?u.searchParams.get('since'):new Date(Date.now()-60*864e5).toISOString().slice(0,10);
       const items=JSON.parse(await env.STORE.get('items')||'[]'),out=[];
       for(const access_token of items){
         let offset=0,total=0;
@@ -47,8 +47,8 @@ export default{async fetch(req,env){
       const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},
         body:JSON.stringify({model:env.CLAUDE_MODEL||'claude-sonnet-5-5',max_tokens:600,
           system:'You are a practical, concise budgeting assistant inside a pay-period budgeting app. Use only the JSON budget summary provided. Show simple arithmetic, keep answers under 150 words, and say when data is missing. You are not a licensed financial adviser.',
-          messages:[{role:'user',content:'Budget summary:\\n'+JSON.stringify(summary)+'\\n\\nQuestion: '+question}]})});
+          messages:[{role:'user',content:'Budget summary:\n'+JSON.stringify(summary)+'\n\nQuestion: '+question}]})});
       const d=await r.json();if(!r.ok)throw new Error(d.error&&d.error.message||'AI error');
-      return J({answer:d.content.filter(c=>c.type==='text').map(c=>c.text).join('\\n')},200,cors)}
+      return J({answer:d.content.filter(c=>c.type==='text').map(c=>c.text).join('\n')},200,cors)}
     return J({error:'not found'},404,cors);
   }catch(e){return J({error:String(e.message||e)},500,cors)}}};

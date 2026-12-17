@@ -177,7 +177,7 @@ input,select{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--
 <label>First name<input id="bwFirst" autocomplete="given-name" required maxlength="60"></label>
 <label>Last name<input id="bwLast" autocomplete="family-name" required maxlength="60"></label>
 <label>Email address<input id="bwEmail" type="email" autocomplete="email" required></label>
-<label>Australian mobile<input id="bwMobile" type="tel" autocomplete="tel" placeholder="+61412345678" pattern="\\+614[0-9]{8}" required></label>
+<label>Australian mobile<input id="bwMobile" type="tel" autocomplete="tel" placeholder="+61412345678" pattern="\+614[0-9]{8}" required></label>
 <p class="hint">Use international format (+61). Your mobile is used for the provider’s consent and verification process.</p>
 <p id="bwError" class="neg" role="alert"></p>
 <div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn" id="bwGo">Continue to Bankwest</button></div></form></dialog>
@@ -462,7 +462,7 @@ $('#iFile').onchange=prev;$('#iFlip').onchange=prev;
 $('#bImp').onclick=()=>{$('#fImp').reset();pend=[];$('#iGo').disabled=true;$('#dImp').showModal()};
 $('#fImp').onsubmit=e=>{e.preventDefault();const add=pend.filter(x=>x.inc).map(({inc,...t})=>({...t,cat:guess(t.type,t.note)}));S.tx.push(...add);save();$('#dImp').close();setMsg('Imported '+add.length+' transactions.');render()};
 async function api(path,opt){const c=getApi();if(!c.url)throw new Error('add your backend URL in Backend settings first');
-  const r=await fetch(c.url.replace(/\\/$/,'')+path,{...opt,headers:{'content-type':'application/json',authorization:'Bearer '+(c.token||'')}});
+  const r=await fetch(c.url.replace(/\/$/,'')+path,{...opt,headers:{'content-type':'application/json',authorization:'Bearer '+(c.token||'')}});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||d.message||'Backend request failed ('+r.status+')');return d}
 async function sync(){try{setMsg('Checking Bankwest connection…');const ac=await api('/bankwest/accounts');setMsg('Syncing Bankwest transactions…');const d=await api('/transactions?since='+(S.lastSync||fmt(addD(todayD(),-60)))),have=new Set(S.tx.map(x=>x.key));let n=0;

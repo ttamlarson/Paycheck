@@ -96,3 +96,20 @@ test("Bankwest consent rejects Australian landline numbers before contacting Bas
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "Enter an Australian mobile in +614xxxxxxxx format.");
 });
+
+
+test("finance POST routes return 400 for malformed JSON instead of 500", async () => {
+  for (const path of ["/bankwest/connect", "/chat"]) {
+    const response = await worker.fetch(new Request("https://api.test" + path, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer test-token",
+        "content-type": "application/json"
+      },
+      body: "{"
+    }), env);
+
+    assert.equal(response.status, 400, path);
+    assert.equal((await response.json()).error, "Invalid JSON request body.", path);
+  }
+});

@@ -462,8 +462,9 @@ $('#iFile').onchange=prev;$('#iFlip').onchange=prev;
 $('#bImp').onclick=()=>{$('#fImp').reset();pend=[];$('#iGo').disabled=true;$('#dImp').showModal()};
 $('#fImp').onsubmit=e=>{e.preventDefault();const add=pend.filter(x=>x.inc).map(({inc,...t})=>({...t,cat:guess(t.type,t.note)}));S.tx.push(...add);save();$('#dImp').close();setMsg('Imported '+add.length+' transactions.');render()};
 async function api(path,opt){const c=getApi();if(!c.url)throw new Error('add your backend URL in Backend settings first');
-  const r=await fetch(c.url.replace(/\/$/,'')+path,{...opt,headers:{'content-type':'application/json',authorization:'Bearer '+(c.token||'')}});
-  if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.json()}
+  const r=await fetch(c.url.replace(/\\/$/,'')+path,{...opt,headers:{'content-type':'application/json',authorization:'Bearer '+(c.token||'')}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||d.message||'Backend request failed ('+r.status+')');return d}
 async function sync(){try{setMsg('Checking Bankwest connection…');const ac=await api('/bankwest/accounts');setMsg('Syncing Bankwest transactions…');const d=await api('/transactions?since='+(S.lastSync||fmt(addD(todayD(),-60)))),have=new Set(S.tx.map(x=>x.key));let n=0;
   (d.transactions||[]).forEach(b=>{const key='b:'+b.id;if(have.has(key))return;S.tx.push({id:uid(),type:b.type,amt:b.amt,cat:guess(b.type,b.name),date:b.date,note:String(b.name).slice(0,60),key});n++});
   S.lastSync=fmt(addD(todayD(),-7));save();render();setMsg('Bankwest sync complete. '+n+' new transactions across '+(ac.accounts||[]).length+' accounts.')}catch(e){setMsg('Sync failed: '+e.message)}}

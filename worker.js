@@ -17,6 +17,8 @@ async function basiq(env,path,token,options={}){
 export default{async fetch(req,env){
   const u=new URL(req.url),cors={'access-control-allow-origin':env.ALLOWED_ORIGIN||'https://ttamlarson.github.io','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});
+  if(!env.APP_TOKEN)return J({error:'Backend authentication is not configured.'},503,cors);
+  if(req.headers.get('authorization')!=='Bearer '+env.APP_TOKEN)return J({error:'unauthorised'},401,cors);
   try{
     if(u.pathname==='/bankwest/connect'&&req.method==='POST'){
       const body=await req.json();

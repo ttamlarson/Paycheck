@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.js";
+
+const env = { APP_TOKEN: "test-token", ALLOWED_ORIGIN: "https://example.test" };
+
+test("finance routes reject requests without a bearer token", async () => {
+  const response = await worker.fetch(new Request("https://api.test/bankwest/accounts"), env);
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).error, "unauthorised");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("finance routes reject an incorrect bearer token", async () => {
+  const response = await worker.fetch(new Request("https://api.test/transactions", {
+    headers: { authorization: "Bearer wrong-token" }
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("finance routes fail closed when APP_TOKEN is not configured", async () => {
+  const response = await worker.fetch(new Request("https://api.test/chat", {
+    method: "POST",
+    headers: { authorization: "Bearer test-token", "content-type": "application/json" },
+    body: JSON.stringify({ question: "test", summary: {} })
+  }), {});
+  assert.equal(response.status, 503);
+});
+
+test("CORS preflight remains available without exposing finance data", async () => {
+  const response = await worker.fetch(new Request("https://api.test/bankwest/accounts", {
+    method: "OPTIONS",
+    headers: { origin: "https://example.test", "access-control-request-method": "GET" }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://example.test");
+  assert.equal(await response.text(), "");
+});

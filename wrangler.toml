@@ -3,11 +3,14 @@ main = "worker.js"
 compatibility_date = "2025-01-01"
 
 [vars]
-PLAID_ENV = "sandbox"            # change to "production" once Plaid approves your account
-PLAID_COUNTRIES = "US"           # e.g. "US,CA" or "GB,IE"
-ALLOWED_ORIGIN = "https://YOUR-USER.github.io"
+ALLOWED_ORIGIN = "https://ttamlarson.github.io"
 CLAUDE_MODEL = "claude-sonnet-5-5"
 
 [[kv_namespaces]]
 binding = "STORE"
-id = "PASTE_KV_ID_HERE"
+id = "e55a43180e2c4f04a2ffd806c2c2d9d1"
+
+# Add BASIQ_API_KEY, APP_TOKEN and ANTHROPIC_API_KEY with:
+# npx wrangler secret put BASIQ_API_KEY
+# npx wrangler secret put APP_TOKEN
+# npx wrangler secret put ANTHROPIC_API_KEY

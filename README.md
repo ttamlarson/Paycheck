@@ -1,30 +1,39 @@
-# Paycheck backend (bank sync + AI assistant)
+# Paycheck
 
-A single Cloudflare Worker. It keeps your Plaid and Anthropic keys off the website.
+Paycheck is a pay-period budgeting PWA. Budget data is encrypted in the user's browser. The optional Cloudflare Worker provides Australian Open Banking sync and AI budget Q&A.
 
-## Setup
-1. Create a Plaid account (free sandbox) and copy your `client_id` and sandbox `secret`. Check that your bank's country is covered; other aggregators (TrueLayer, Basiq, Akahu) can replace the Plaid calls in `worker.js`.
-2. Create an Anthropic API key at console.anthropic.com.
-3. In this folder:
-   ```
-   npm i -g wrangler && wrangler login
-   wrangler kv namespace create STORE      # paste the printed id into wrangler.toml
-   wrangler secret put PLAID_CLIENT_ID
-   wrangler secret put PLAID_SECRET
-   wrangler secret put ANTHROPIC_API_KEY
-   wrangler secret put APP_TOKEN           # a long random string only you know
-   ```
-4. Edit `wrangler.toml`: set `ALLOWED_ORIGIN` to your GitHub Pages origin (no path), plus `PLAID_COUNTRIES`.
-5. `wrangler deploy`. Note the `https://paycheck-api.<you>.workers.dev` URL.
+## Bankwest Open Banking (CDR)
 
-## Link your bank (once per bank)
-Open `https://paycheck-api.<you>.workers.dev/link?key=YOUR_APP_TOKEN` and follow the prompts. In sandbox, use `user_good` / `pass_good`. Clear that URL from your browser history afterwards.
+Paycheck uses Basiq's Australian API and hosted consent journey. Bankwest is selected by the user inside the Basiq consent interface; eligible account access depends on Bankwest's account rules and the user's consent. Bankwest's CDR flow redirects the customer to Bankwest to authenticate and choose accounts. Paycheck never collects a Bankwest PAN or password.
 
-## Connect the app
-In Paycheck, tap **Backend settings**, paste the Worker URL and your `APP_TOKEN`, then use **Sync bank** or **Ask about your budget**.
+### Configure Basiq
 
-## Notes
-- Production Plaid access needs Plaid's approval and has costs. Sync pulls up to 500 transactions per bank per request.
-- The assistant receives a summary of your budget (totals, categories, goals, debts), not account numbers.
-- Anyone with `APP_TOKEN` can read your transactions, so keep it secret and rotate it with `wrangler secret put APP_TOKEN` if exposed.
-- Sync is on demand. For automatic refresh, call it on app open or add a Plaid webhook.
+1. Register a Paycheck application in the [Basiq Developer Dashboard](https://dashboard.basiq.io/).
+2. Create an API key for the application and keep it private.
+3. Complete Basiq's application activation and production onboarding before expecting real Bankwest data. Sandbox credentials do not connect to a real Bankwest account.
+4. Configure the Worker secret: `npx wrangler secret put BASIQ_API_KEY`.
+5. Configure `APP_TOKEN` and, if using the assistant, `ANTHROPIC_API_KEY`.
+6. Deploy the Worker with `npx wrangler deploy`.
+7. In Paycheck, open **Backend settings**, enter the deployed Worker URL and the same private `APP_TOKEN`.
+8. Select **Connect Bankwest**, enter your name, email and Australian mobile, then continue to the Basiq consent screen. Select Bankwest and approve only the accounts/data you want to share.
+9. Return to Paycheck and select **Sync bank**. The Worker retrieves accounts and posted transactions from Basiq.
+
+Basiq's API key is a privileged server credential. Never put it in GitHub, browser JavaScript, a PWA setting, or a public issue. It must remain a Cloudflare Worker secret. The app's `APP_TOKEN` is also sensitive.
+
+### Test mode and live access
+
+Basiq provides a sandbox for development, including simulated Open Banking consent, but its sandbox institution is not Bankwest. Real Bankwest connections require Basiq to activate the application for live data and complete any required security/compliance steps. The integration is not production-ready until a real Bankwest consent and transaction sync has been successfully tested.
+
+### Privacy and security notes
+
+- Bankwest data is read-only through CDR; this integration does not initiate transfers or payments.
+- Bankwest says customers can stop sharing at any time through Bankwest App/online banking under Profile → Settings → Security and privacy → Data sharing.
+- The current Paycheck backend uses a single Basiq user record in KV for this private, single-user integration. Before public multi-user release, this must be replaced with per-account authentication and isolated Basiq user IDs; do not deploy this shared-token design as a public multi-user finance service.
+- Transaction data is retrieved on demand and imported into Paycheck's encrypted local budget store. Cross-device sync is not provided by this backend.
+- Bankwest account eligibility and transaction history depend on the accounts available for CDR sharing and the consent granted.
+
+## Other features
+
+- CSV/PDF import is performed in the browser.
+- AI Q&A requires an Anthropic API key and uses the budget summary supplied by the browser.
+- The budget remains available without a bank connection.

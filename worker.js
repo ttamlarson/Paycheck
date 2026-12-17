@@ -1,4 +1,4 @@
-// Paycheck backend: Cloudflare Worker. Holds Plaid + Anthropic secrets so the web app never does.
+// Paycheck backend: Cloudflare Worker. Holds Basiq + Anthropic secrets so the web app never does.
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store',...h}});
 const BASIQ="https://au-api.basiq.io";
 async function basiqToken(env,scope="SERVER_ACCESS",userId){

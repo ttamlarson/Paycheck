@@ -21,11 +21,11 @@ export default{async fetch(req,env){
     if(u.pathname==='/bankwest/connect'&&req.method==='POST'){
       const body=await req.json();
       const email=String(body.email||'').trim().toLowerCase();
-      const mobile=String(body.mobile||'').replace(/[\\s()-]/g,'');
+      const mobile=String(body.mobile||'').replace(/[\s()-]/g,'');
       const firstName=String(body.firstName||'').trim().slice(0,60);
       const lastName=String(body.lastName||'').trim().slice(0,60);
-      if(!/^\\S+@\\S+\\.\\S+$/.test(email))return J({error:'Enter a valid email address.'},400,cors);
-      if(!/^\\+61[0-9]{9}$/.test(mobile))return J({error:'Enter an Australian mobile in +614xxxxxxxx format.'},400,cors);
+      if(!/^\S+@\S+\.\S+$/.test(email))return J({error:'Enter a valid email address.'},400,cors);
+      if(!/^\+61[0-9]{9}$/.test(mobile))return J({error:'Enter an Australian mobile in +614xxxxxxxx format.'},400,cors);
       if(!firstName||!lastName)return J({error:'Enter your first and last name.'},400,cors);
       const token=await basiqToken(env);
       let userId=await env.STORE.get('basiq_user_id');
@@ -52,7 +52,7 @@ export default{async fetch(req,env){
           if(t.status&&t.status!=='posted')continue;
           const amount=Math.abs(Number(t.amount));if(!Number.isFinite(amount)||!amount)continue;
           const date=String(t.transactionDate||t.postDate||'').slice(0,10);
-          if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))continue;
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
           const direction=String(t.direction||'').toLowerCase();
           out.push({id:t.id,date,amt:amount,type:direction==='credit'?'in':'out',name:t.description||'Bank transaction',account:t.account});
         }

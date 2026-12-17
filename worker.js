@@ -1,6 +1,7 @@
 // Paycheck backend: Cloudflare Worker. Holds Basiq + Anthropic secrets so the web app never does.
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store',...h}});
 const BASIQ="https://au-api.basiq.io";
+async function readJson(req){try{return await req.json()}catch{return null}}
 async function basiqToken(env,scope="SERVER_ACCESS",userId){
   if(!env.BASIQ_API_KEY)throw new Error("Bank connection is not configured yet. Add the BASIQ_API_KEY Worker secret.");
   const form=new URLSearchParams({scope});
@@ -21,7 +22,8 @@ export default{async fetch(req,env){
   if(req.headers.get('authorization')!=='Bearer '+env.APP_TOKEN)return J({error:'unauthorised'},401,cors);
   try{
     if(u.pathname==='/bankwest/connect'&&req.method==='POST'){
-      const body=await req.json();
+      const body=await readJson(req);
+      if(!body||typeof body!=="object"||Array.isArray(body))return J({error:"Invalid JSON request body."},400,cors);
       const email=String(body.email||'').trim().toLowerCase();
       const mobile=String(body.mobile||'').replace(/[\s()-]/g,'');
       const firstName=String(body.firstName||'').trim().slice(0,60);
@@ -68,7 +70,9 @@ export default{async fetch(req,env){
       return J({transactions:out,pages,since},200,cors);
     }
     if(u.pathname==='/chat'&&req.method==='POST'){
-      const{question,summary}=await req.json();
+      const body=await readJson(req);
+      if(!body||typeof body!=="object"||Array.isArray(body))return J({error:"Invalid JSON request body."},400,cors);
+      const{question,summary}=body;
       if(typeof question!=='string'||!question.trim()||question.length>500||!summary||typeof summary!=='object'||Array.isArray(summary))return J({error:'bad request'},400,cors);
       if(!env.ANTHROPIC_API_KEY)return J({error:'AI assistant is not configured yet'},503,cors);
       const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},

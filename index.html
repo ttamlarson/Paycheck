@@ -156,7 +156,7 @@ input,select{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--
 </form></dialog>
 
 <section class="card" style="margin-top:14px"><h2>Import &amp; sync</h2>
-<div class="row"><button class="btn sm" id="bImp">Import CSV or PDF</button><button class="btn sm" id="bSync">Sync bank</button><button class="btn ghost sm" id="bApi">Backend settings</button></div>
+<div class="row"><button class="btn sm" id="bBankwest">Connect Bankwest</button><button class="btn sm" id="bSync">Sync bank</button><button class="btn sm" id="bImp">Import CSV or PDF</button><button class="btn ghost sm" id="bApi">Backend settings</button></div>
 <p class="hint" id="impMsg">CSV import works on its own. Bank sync and the assistant need the backend from the setup guide.</p></section>
 <section class="card" style="margin-top:14px"><h2>Ask about your budget</h2>
 <div class="row" style="flex-wrap:nowrap"><input id="askQ" maxlength="400" placeholder="Can I afford a weekend away?" style="margin:0"><button class="btn" id="askGo">Ask</button></div>
@@ -172,6 +172,15 @@ input,select{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--
 <label id="lock2">Confirm passcode<input id="lockPw2" type="password" autocomplete="new-password"></label>
 <p class="neg" id="lockErr" role="alert" style="margin:8px 0 0"></p>
 <div class="acts" style="justify-content:space-between"><button type="button" class="btn ghost sm" id="lockWipe">Forgot? Erase data</button><button class="btn" id="lockGo">Unlock</button></div></form></div>
+<dialog id="dBankwest"><form id="fBankwest"><h2>Connect Bankwest securely</h2>
+<p class="hint">Paycheck uses Basiq Open Banking. You’ll be redirected to the secure consent screen, then to Bankwest to verify and choose which eligible accounts to share. Paycheck never asks for your Bankwest password or PAN.</p>
+<label>First name<input id="bwFirst" autocomplete="given-name" required maxlength="60"></label>
+<label>Last name<input id="bwLast" autocomplete="family-name" required maxlength="60"></label>
+<label>Email address<input id="bwEmail" type="email" autocomplete="email" required></label>
+<label>Australian mobile<input id="bwMobile" type="tel" autocomplete="tel" placeholder="+61412345678" pattern="\\+614[0-9]{8}" required></label>
+<p class="hint">Use international format (+61). Your mobile is used for the provider’s consent and verification process.</p>
+<p id="bwError" class="neg" role="alert"></p>
+<div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn" id="bwGo">Continue to Bankwest</button></div></form></dialog>
 <dialog id="dApi"><form id="fApi"><h2>Backend settings</h2>
 <label>Backend URL<input id="apiUrl" type="url" placeholder="https://paycheck-api.yourname.workers.dev"></label>
 <label>Access token<input id="apiTok" type="password" autocomplete="off"></label>
@@ -455,9 +464,17 @@ $('#fImp').onsubmit=e=>{e.preventDefault();const add=pend.filter(x=>x.inc).map((
 async function api(path,opt){const c=getApi();if(!c.url)throw new Error('add your backend URL in Backend settings first');
   const r=await fetch(c.url.replace(/\/$/,'')+path,{...opt,headers:{'content-type':'application/json',authorization:'Bearer '+(c.token||'')}});
   if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.json()}
-async function sync(){try{setMsg('Syncing…');const d=await api('/transactions?since='+(S.lastSync||fmt(addD(todayD(),-60)))),have=new Set(S.tx.map(x=>x.key));let n=0;
+async function sync(){try{setMsg('Checking Bankwest connection…');const ac=await api('/bankwest/accounts');setMsg('Syncing Bankwest transactions…');const d=await api('/transactions?since='+(S.lastSync||fmt(addD(todayD(),-60)))),have=new Set(S.tx.map(x=>x.key));let n=0;
   (d.transactions||[]).forEach(b=>{const key='b:'+b.id;if(have.has(key))return;S.tx.push({id:uid(),type:b.type,amt:b.amt,cat:guess(b.type,b.name),date:b.date,note:String(b.name).slice(0,60),key});n++});
-  S.lastSync=fmt(addD(todayD(),-7));save();render();setMsg('Synced. '+n+' new transactions.')}catch(e){setMsg('Sync failed: '+e.message)}}
+  S.lastSync=fmt(addD(todayD(),-7));save();render();setMsg('Bankwest sync complete. '+n+' new transactions across '+(ac.accounts||[]).length+' accounts.')}catch(e){setMsg('Sync failed: '+e.message)}}
+$('#bBankwest').onclick=()=>{$('#fBankwest').reset();$('#bwError').textContent='';$('#dBankwest').showModal()};
+$('#fBankwest').onsubmit=async e=>{e.preventDefault();const b=$('#bwGo');b.disabled=true;b.textContent='Preparing secure consent…';$('#bwError').textContent='';
+  try{const d=await api('/bankwest/connect',{method:'POST',body:JSON.stringify({firstName:$('#bwFirst').value.trim(),lastName:$('#bwLast').value.trim(),email:$('#bwEmail').value.trim(),mobile:$('#bwMobile').value.trim()})});
+    if(!d.url)throw new Error('The bank consent link was not returned.');
+    $('#dBankwest').close();setMsg('Opening Basiq secure consent. Select Bankwest, approve the accounts, then return to Paycheck and tap Sync bank.');
+    location.href=d.url;
+  }catch(err){$('#bwError').textContent=err.message;b.disabled=false;b.textContent='Continue to Bankwest'}
+};
 $('#bSync').onclick=sync;
 $('#bApi').onclick=()=>{const c=getApi();$('#apiUrl').value=c.url||'';$('#apiTok').value=c.token||'';$('#dApi').showModal()};
 $('#fApi').onsubmit=e=>{e.preventDefault();S.api={url:$('#apiUrl').value.trim(),token:$('#apiTok').value.trim()};save();$('#dApi').close();setMsg('Backend settings saved.')};

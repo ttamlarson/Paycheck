@@ -155,3 +155,22 @@ test("transaction sync rejects external pagination links without forwarding the 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("Bankwest connection reports missing Basiq configuration as 503 before any provider request", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("Unexpected provider request"); };
+  try {
+    const response = await worker.fetch(new Request("https://api.test/bankwest/connect", {
+      method: "POST",
+      headers: { authorization: "Bearer test-token", "content-type": "application/json" },
+      body: JSON.stringify({ firstName: "Test", lastName: "User", email: "test@example.com", mobile: "+61412345678" })
+    }), { ...env, STORE: { get: async () => null } });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /BASIQ_API_KEY Worker secret/);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

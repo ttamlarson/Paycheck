@@ -27,7 +27,7 @@ export default{async fetch(req,env){
       const firstName=String(body.firstName||'').trim().slice(0,60);
       const lastName=String(body.lastName||'').trim().slice(0,60);
       if(!/^\S+@\S+\.\S+$/.test(email))return J({error:'Enter a valid email address.'},400,cors);
-      if(!/^\+61[0-9]{9}$/.test(mobile))return J({error:'Enter an Australian mobile in +614xxxxxxxx format.'},400,cors);
+      if(!/^\+614[0-9]{8}$/.test(mobile))return J({error:'Enter an Australian mobile in +614xxxxxxxx format.'},400,cors);
       if(!firstName||!lastName)return J({error:'Enter your first and last name.'},400,cors);
       const token=await basiqToken(env);
       let userId=await env.STORE.get('basiq_user_id');

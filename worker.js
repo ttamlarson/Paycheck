@@ -1,5 +1,5 @@
 // Paycheck backend: Cloudflare Worker. Holds Plaid + Anthropic secrets so the web app never does.
-const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json',...h}});
+const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store',...h}});
 const plaid=(env,path,body)=>fetch('https://'+(env.PLAID_ENV||'sandbox')+'.plaid.com'+path,{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({client_id:env.PLAID_CLIENT_ID,secret:env.PLAID_SECRET,...body})}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error_message||'Plaid error');return d});
 const LINK=`<!doctype html><meta name=viewport content="width=device-width"><title>Link bank</title><body style="font:16px system-ui;padding:24px">
@@ -14,7 +14,7 @@ export default{async fetch(req,env){
   const u=new URL(req.url),cors={'access-control-allow-origin':env.ALLOWED_ORIGIN||'https://ttamlarson.github.io','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});
   try{
-    if(u.pathname==='/link'&&u.searchParams.get('key')===env.APP_TOKEN)return new Response(LINK,{headers:{'content-type':'text/html','cache-control':'no-store'}});
+    if(u.pathname==='/link'&&u.searchParams.get('key')===env.APP_TOKEN)return new Response(LINK,{headers:{'content-type':'text/html','cache-control':'no-store','referrer-policy':'no-referrer'}});
     if(!env.APP_TOKEN||req.headers.get('authorization')!=='Bearer '+env.APP_TOKEN)return J({error:'unauthorised'},401,cors);
     if(u.pathname==='/link-token'&&req.method==='POST'){
       const countries=(env.PLAID_COUNTRIES||'AU').split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);

@@ -56,3 +56,23 @@ test("Bankwest consent rejects invalid customer details before contacting Basiq"
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "Enter a valid email address.");
 });
+
+
+test("Bankwest consent rejects non-Australian mobile numbers before contacting Basiq", async () => {
+  const response = await worker.fetch(new Request("https://api.test/bankwest/connect", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer test-token",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      firstName: "Test",
+      lastName: "User",
+      email: "test@example.com",
+      mobile: "0412345678"
+    })
+  }), env);
+
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "Enter an Australian mobile in +614xxxxxxxx format.");
+});

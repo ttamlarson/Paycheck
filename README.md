@@ -1,30 +1,26 @@
-# Paycheck backend (bank sync + AI assistant)
+# Paycheck
 
-A single Cloudflare Worker. It keeps your Plaid and Anthropic keys off the website.
+Paycheck is a pay-period budgeting PWA. The frontend works locally with encrypted, on-device storage; the optional Cloudflare Worker adds bank sync and AI budget Q&A.
 
-## Setup
-1. Create a Plaid account (free sandbox) and copy your `client_id` and sandbox `secret`. Check that your bank's country is covered; other aggregators (TrueLayer, Basiq, Akahu) can replace the Plaid calls in `worker.js`.
-2. Create an Anthropic API key at console.anthropic.com.
-3. In this folder:
-   ```
-   npm i -g wrangler && wrangler login
-   wrangler kv namespace create STORE      # paste the printed id into wrangler.toml
-   wrangler secret put PLAID_CLIENT_ID
-   wrangler secret put PLAID_SECRET
-   wrangler secret put ANTHROPIC_API_KEY
-   wrangler secret put APP_TOKEN           # a long random string only you know
-   ```
-4. Edit `wrangler.toml`: set `ALLOWED_ORIGIN` to your GitHub Pages origin (no path), plus `PLAID_COUNTRIES`.
-5. `wrangler deploy`. Note the `https://paycheck-api.<you>.workers.dev` URL.
+## Australian bank connection
 
-## Link your bank (once per bank)
-Open `https://paycheck-api.<you>.workers.dev/link?key=YOUR_APP_TOKEN` and follow the prompts. In sandbox, use `user_good` / `pass_good`. Clear that URL from your browser history afterwards.
+The Worker is configured for Australia by default (`PLAID_COUNTRIES=AU`). This does not guarantee every Australian bank or account type is supported. Confirm your institution is available in the chosen aggregator before relying on bank sync. If it is not, use a supported Australian provider such as Basiq or Akahu through a separately implemented adapter; do not enter bank credentials into Paycheck itself.
 
-## Connect the app
-In Paycheck, tap **Backend settings**, paste the Worker URL and your `APP_TOKEN`, then use **Sync bank** or **Ask about your budget**.
+## Deploy the backend
 
-## Notes
-- Production Plaid access needs Plaid's approval and has costs. Sync pulls up to 500 transactions per bank per request.
-- The assistant receives a summary of your budget (totals, categories, goals, debts), not account numbers.
-- Anyone with `APP_TOKEN` can read your transactions, so keep it secret and rotate it with `wrangler secret put APP_TOKEN` if exposed.
-- Sync is on demand. For automatic refresh, call it on app open or add a Plaid webhook.
+1. Create a Cloudflare KV namespace and replace `PASTE_KV_ID_HERE` in `wrangler.toml` with its ID.
+2. Install Wrangler and authenticate: `npm i -g wrangler && wrangler login`.
+3. Add secrets: `wrangler secret put PLAID_CLIENT_ID`, `wrangler secret put PLAID_SECRET`, `wrangler secret put APP_TOKEN`, and `wrangler secret put ANTHROPIC_API_KEY`.
+4. Keep `PLAID_ENV=sandbox` until the integration is fully tested. Configure the production environment only after the aggregator grants approval.
+5. Deploy with `wrangler deploy`.
+6. In Paycheck, open **Backend settings**, enter the Worker URL and the same private `APP_TOKEN`, then save.
+7. Open `https://YOUR-WORKER-URL/link?key=YOUR_APP_TOKEN` to link an institution. Treat this URL as sensitive and clear it from browser history afterwards.
+
+The Worker keeps provider secrets server-side. The shared `APP_TOKEN` grants access to transaction data, so use a long random value, do not share it, and rotate it if exposed.
+
+## Current limitations
+
+- Bank sync is user-triggered and retrieves transactions from the selected start date.
+- Production access, supported institutions, account permissions and provider fees depend on the aggregator.
+- AI Q&A requires an Anthropic API key.
+- Frontend budget data remains encrypted in this browser; bank transactions are imported into that local budget and are not automatically backed up to another device.
